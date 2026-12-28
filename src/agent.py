@@ -1,0 +1,111 @@
+import re
+from pathlib import Path
+from json_repair import loads
+from pocketflow import Node, Flow
+from llm import inference
+from tool import CUSTOMIZATION, TOOLS, TOOL_MAP
+
+HISTORY_PATH = Path("data/chat.history")
+PART_SPLIT = re.compile(r"^---$", re.MULTILINE)
+SYSTEM_PROMPT = (
+    "Tools:\n" + "\n".join(f"- {tool.name}: {tool.desc}" for tool in TOOLS) + "\n"
+    'you can only output one action, in JSON only: {"call":"<name>","argument":<arg>} or {"final":"<answer>"}\n'
+)
+
+
+def load_messages() -> list[dict]:
+    messages = []
+    content = HISTORY_PATH.read_text()
+    if content == "":
+        content = "system: no chat history"
+    content = PART_SPLIT.split(content)
+
+    for part in content:
+        role, content = part.strip().split(":", 1)
+        messages.append({"role": role.strip(), "content": content.strip()})
+    return messages
+
+
+def customization_prompt() -> str:
+    return "\n\n".join(
+        f"{name}\n{content}" for name, content in CUSTOMIZATION.items()
+    )
+
+def save_messages(message: list[dict]) -> None:
+    content = "\n---\n".join(f"{msg['role']}: {msg['content']}" for msg in message)
+    HISTORY_PATH.write_text(content + "\n")
+
+
+class Think(Node):
+    def prep(self, state):
+        return state["history_message"][-10:] + \
+            [{"role": "system", "content": customization_prompt()+SYSTEM_PROMPT}] + \
+            state["new_message"]
+
+    def exec(self, messages):
+        return inference(messages).strip()
+
+    def post(self, state, _prep_res, reply):
+        message = {"role": "assistant", "content": reply}
+        state["new_message"].append(message)
+        payload = loads(reply)
+        if "final" in payload:
+            state["answer"] = str(payload["final"])
+            return "done"
+        if "call" in payload:
+            state["call"] = (payload["call"], payload.get("argument"))
+            return "act"
+        state["answer"] = str(reply)
+        return "done"
+
+
+class Act(Node):
+    def prep(self, state):
+        return state["call"]
+
+    def exec(self, call):
+        name, argument = call
+        tool = TOOL_MAP[name]
+        if argument is None:
+            return (call, str(tool.fn()))
+        if isinstance(argument, dict):
+            return (call, str(tool.fn(**argument)))
+        if isinstance(argument, list):
+            return (call, str(tool.fn(*argument)))
+        return (call, str(tool.fn(argument)))
+
+    def post(self, state, _prep_res, result):
+        call, call_result = result
+        name, argument = call
+
+        state["new_message"].append({"role": "tool", "content": f"{name}({argument})={call_result}"})
+        print("debug:", state["new_message"])
+        state["steps"] += 1
+        return "done" if state["steps"] >= state["max_steps"] else "think"
+
+
+think, act = Think(), Act()
+think - "act" >> act
+think - "think" >> think
+act - "think" >> think
+flow = Flow(start=think)
+
+
+def run_agent(task, max_steps=10):
+    history_message = load_messages()
+    new_message = [{"role": "user", "content": task}]
+    state = {
+        "history_message": history_message,
+        "new_message": new_message,
+        "steps": 0,
+        "max_steps": max_steps,
+        "call": None,
+        "answer": None,
+    }
+    flow.run(state)
+    save_messages(state["history_message"] + state["new_message"])
+    return state["answer"]
+
+
+if __name__ == "__main__":
+    print(run_agent("What is 12345 + 22267? and output current time."))

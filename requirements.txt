@@ -1,0 +1,4 @@
+openai
+pocketflow
+json-repair
+psycopg[binary]
