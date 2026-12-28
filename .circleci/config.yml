@@ -1,0 +1,16 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/base:current
+        dockerfile: Dockerfile
+    resource_class: small.gen2
+    steps:
+      - checkout
+      - run: sh sh/start.sh
+
+workflows:
+  main:
+    jobs:
+      - build
