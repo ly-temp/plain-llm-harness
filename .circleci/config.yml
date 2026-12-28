@@ -4,11 +4,17 @@ jobs:
   build:
     docker:
       - image: cimg/base:current
-        dockerfile: Dockerfile
     resource_class: small.gen2
     steps:
       - checkout
-      - run: sh sh/start.sh
+      - setup_remote_docker:
+          prefer_same_region: true
+      - run:
+          name: Build image from Dockerfile
+          command: docker build -t repo-runner:local .
+      - run:
+          name: Run start script in container
+          command: docker run --rm repo-runner:local sh sh/start.sh
 
 workflows:
   main:
