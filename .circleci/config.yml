@@ -7,12 +7,20 @@ jobs:
     resource_class: medium.gen2
     steps:
       - checkout
+      - setup_remote_docker:
+          prefer_same_region: true
       - run:
           name: Build image from Dockerfile
           command: docker build -t repo-runner:local .
       - run:
           name: Run start script in container
-          command: docker run --rm repo-runner:local sh sh/start.sh
+          command: |
+            docker run --rm \
+              -e AI_API_URL \
+              -e AI_API_MODEL \
+              -e AI_API_KEY \
+              -e DB_PW_URI \
+              repo-runner:local sh sh/start.sh
 
 workflows:
   main:
