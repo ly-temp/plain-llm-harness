@@ -4,25 +4,15 @@ jobs:
   build:
     docker:
       - image: cimg/base:current
-    resource_class: small
+    resource_class: medium.gen2
     steps:
       - checkout
-      - setup_remote_docker:
-          prefer_same_region: true
       - run:
           name: Build image from Dockerfile
-          command: docker build --file Dockerfile --tag repo-runner:local .
+          command: docker build -t repo-runner:local .
       - run:
-          name: Run Docker image
-          command: |
-            : "${AI_API_KEY:?Set AI_API_KEY in CircleCI project environment variables}"
-            : "${AI_API_URL:?Set AI_API_URL in CircleCI project environment variables}"
-            : "${AI_API_MODEL:?Set AI_API_MODEL in CircleCI project environment variables}"
-            docker run --rm \
-              --env AI_API_KEY \
-              --env AI_API_URL \
-              --env AI_API_MODEL \
-              repo-runner:local
+          name: Run start script in container
+          command: docker run --rm repo-runner:local sh sh/start.sh
 
 workflows:
   main:
