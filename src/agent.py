@@ -21,8 +21,13 @@ def load_messages() -> list[dict]:
     content = PART_SPLIT.split(content)
 
     for part in content:
-        role, content = part.strip().split(":", 1)
-        messages.append({"role": role.strip(), "content": content.strip()})
+        role, message_content = part.strip().split(":", 1)
+        role = role.strip()
+        message_content = message_content.strip()
+        if role == "tool":
+            role = "user"
+            message_content = f"Tool result: {message_content}"
+        messages.append({"role": role, "content": message_content})
     return messages
 
 
@@ -78,7 +83,12 @@ class Act(Node):
         call, call_result = result
         name, argument = call
 
-        state["new_message"].append({"role": "tool", "content": f"{name}({argument})={call_result}"})
+        state["new_message"].append(
+            {
+                "role": "user",
+                "content": f"Tool result: {name}({argument})={call_result}",
+            }
+        )
         print("debug:", state["new_message"])
         state["steps"] += 1
         return "done" if state["steps"] >= state["max_steps"] else "think"
