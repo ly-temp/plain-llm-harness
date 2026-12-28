@@ -16,15 +16,14 @@ def schedule() -> None:
 
 
 def main() -> None:
-    if len(sys.argv) == 0:
-        return
-    case sys.argv[1]:
-        "chat":
-            chat()
-        "schedule":
-            schedule()
-        "message":
-            message()
+    if len(sys.argv) < 2:
+        raise SystemExit(f"Usage: {sys.argv[0]} <chat|schedule>")
+
+    command = sys.argv[1]
+    if command == "chat":
+        chat()
+    elif command == "schedule":
+        schedule()
 
 
 if __name__ == "__main__":
