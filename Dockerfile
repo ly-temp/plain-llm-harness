@@ -1,8 +1,9 @@
-FROM ubuntu:latest
+FROM ubuntu:24.04
 
-ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-pip ca-certificates
+    && apt-get install -y --no-install-recommends python3 python3-pip ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 10001 appuser
 
 WORKDIR /app
 COPY --chown=appuser:appuser . /app
