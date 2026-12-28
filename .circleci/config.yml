@@ -11,10 +11,10 @@ jobs:
           prefer_same_region: true
       - run:
           name: Build image from Dockerfile
-          command: docker build -t repo-runner:local .
+          command: docker build --file Dockerfile --tag repo-runner:local .
       - run:
-          name: Run start script in container
-          command: docker run --rm repo-runner:local sh sh/start.sh
+          name: Run Docker image
+          command: docker run --rm repo-runner:local
 
 workflows:
   main:
