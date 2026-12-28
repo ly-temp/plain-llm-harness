@@ -14,7 +14,15 @@ jobs:
           command: docker build --file Dockerfile --tag repo-runner:local .
       - run:
           name: Run Docker image
-          command: docker run --rm repo-runner:local
+          command: |
+            : "${AI_API_KEY:?Set AI_API_KEY in CircleCI project environment variables}"
+            : "${AI_API_URL:?Set AI_API_URL in CircleCI project environment variables}"
+            : "${AI_API_MODEL:?Set AI_API_MODEL in CircleCI project environment variables}"
+            docker run --rm \
+              --env AI_API_KEY \
+              --env AI_API_URL \
+              --env AI_API_MODEL \
+              repo-runner:local
 
 workflows:
   main:
