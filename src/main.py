@@ -16,7 +16,7 @@ def schedule() -> None:
 
 
 def main() -> None:
-    if len(sys.argv) = 0:
+    if len(sys.argv) == 0:
         return
     case sys.argv[1]:
         "chat":
