@@ -10,7 +10,6 @@ PROVIDERS = list(
 )
 
 def inference(messages):
-    print(messages)
     failures = []
     for provider_number, (api_key, base_url, model) in enumerate(PROVIDERS, start=1):
         try:

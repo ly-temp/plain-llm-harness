@@ -12,6 +12,17 @@ SYSTEM_PROMPT = (
     'you can only output one action, in JSON only: {"call":"<name>","argument":<arg>} or {"final":"<answer>"}\n'
 )
 
+class Logger:
+    def __init__(self):
+        self.log: list[tuple[dict[str, str], bool]] = []
+    def append(self, msg: dict[str, str], is_save: bool = True) -> None:
+        self.log.append((msg, is_save))
+        print(msg)
+    def export(self, save_only=True) -> list[dict[str, str]]:
+        return [msg for msg, is_save in self.log if not save_only or is_save]
+    def __str__(self) -> str:
+        return "\n".join(str(msg) for msg in self.export())
+
 
 def load_messages() -> list[dict]:
     messages = []
@@ -45,7 +56,7 @@ class Think(Node):
     def prep(self, state):
         return state["history_message"][-10:] + \
             [{"role": "system", "content": customization_prompt()+SYSTEM_PROMPT}] + \
-            state["new_message"]
+            state["new_message"].export(save_only=False)
 
     def exec(self, messages):
         return inference(messages).strip()
@@ -87,9 +98,8 @@ class Act(Node):
             {
                 "role": "user",
                 "content": f"Tool result: {name}({argument})={call_result}",
-            }
+            },is_save=False
         )
-        print("debug:", state["new_message"])
         state["steps"] += 1
         return "done" if state["steps"] >= state["max_steps"] else "think"
 
@@ -101,19 +111,22 @@ act - "think" >> think
 flow = Flow(start=think)
 
 
-def run_agent(task, max_steps=10):
+def run_agent(task, max_steps=10, is_save=True):
     history_message = load_messages()
-    new_message = [{"role": "user", "content": task}]
+    logger = Logger()
+    logger.append({"role": "user", "content": task}, is_save=is_save)
     state = {
         "history_message": history_message,
-        "new_message": new_message,
+        "new_message": logger,
         "steps": 0,
         "max_steps": max_steps,
         "call": None,
         "answer": None,
     }
     flow.run(state)
-    save_messages(state["history_message"] + state["new_message"])
+    save_messages(
+        state["history_message"] + state["new_message"].export()
+    )
     return state["answer"]
 
 

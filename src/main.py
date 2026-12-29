@@ -4,15 +4,16 @@ from agent import load_messages, run_agent
 
 def chat() -> None:
     for msg in load_messages()[-5:]:
-        print(f"{msg['role']}: {msg['content']}")
+        print(f"{msg['role']}: {msg['content']}",'\n')
     while True:
         line = input("> ").strip()
         if not line:
             continue
         print(run_agent(line))
 
+from datetime import datetime
 def schedule() -> None:
-    run_agent('You are scheduled to run. You should read memory to see if there are anything you want to do. Besides, you can try whatsever you want according to your personality.')
+    run_agent(f"You are scheduled to run every hour. Now is {datetime.now().astimezone().isoformat(timespec="seconds")}. You should read chat history or memory to see if there are anything you want to do. Besides, you can try to send message to user via tool, but according to your personality.")
 
 
 def main() -> None:
