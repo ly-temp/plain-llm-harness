@@ -82,14 +82,17 @@ class Act(Node):
 
     def exec(self, call):
         name, argument = call
-        tool = TOOL_MAP[name]
-        if argument is None:
-            return (call, str(tool.fn()))
-        if isinstance(argument, dict):
-            return (call, str(tool.fn(**argument)))
-        if isinstance(argument, list):
-            return (call, str(tool.fn(*argument)))
-        return (call, str(tool.fn(argument)))
+        try:
+            tool = TOOL_MAP[name]
+            if argument is None:
+                return (call, str(tool.fn()))
+            if isinstance(argument, dict):
+                return (call, str(tool.fn(**argument)))
+            if isinstance(argument, list):
+                return (call, str(tool.fn(*argument)))
+            return (call, str(tool.fn(argument)))
+        except Exception as e:
+            return (call, str(e))
 
     def post(self, state, _prep_res, result):
         call, call_result = result
