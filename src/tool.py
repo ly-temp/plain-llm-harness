@@ -55,6 +55,8 @@ def diary(method, fname=None) -> str:
     from urllib.request import urlopen
     U="https://raw.githubusercontent.com/ly-blog/diary/refs/heads/main/"
     if method=="get":
+        if not fname:
+            return 'Must entery fname'
         with urlopen(U+"content/"+fname) as r:
             return r.read().decode()
     else:
@@ -69,12 +71,9 @@ def stock(who) -> str:
 TOOLS: list[Tool] = [
     Tool(desc="add two numbers: add(x,y)", fn=add),
     Tool(desc="get current local date and time (ISO 8601)", fn=now),
-    Tool(
-        desc="update_customization(name,content): replace a customization file; name must be IDENTITY.md (Defines the surface-level traits, role, and basic profile of the assistant.), SOUL.md (Governs the internal personality, communication style, and behavioral boundaries.), or MEMORY.md (Stores persistent user details and ongoing context across separate conversations.) You should regular update your memory, and forgive things.",
-        fn=update_customization,
-    ),
+    Tool(desc="update_customization(name=['IDENTITY.md','MEMORY.md','SOUL.md'],content): replace a customization file; name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
     Tool(desc="send_message(title,body): send email to user", fn=send_message),
-    Tool(desc="diary(method=['list','get'],fname=None): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary)
+    Tool(desc="diary(method=['list','get'],fname): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary)
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
