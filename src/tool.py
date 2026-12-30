@@ -25,9 +25,9 @@ def add(x: int, y: int) -> str:
     return str(x + y)
 
 def now() -> str:
-    from datetime import datetime
+    from datetime import datetime, timedelta, timezone
 
-    return datetime.now().astimezone().isoformat(timespec="seconds")
+    return datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")
 
 def send_message(title="", body="") -> str:
     import os
@@ -36,8 +36,12 @@ def send_message(title="", body="") -> str:
 
     auth = os.environ["TOOL_send_message_API_KEY"]
     data = urlencode({"method": "mail", "receiver": "me", "title": title, "body": body}).encode()
-    req = Request("https://chat.laiyuantemp.workers.dev/send", data=data, headers={"authorization": auth})
-    with urlopen(req, timeout=15) as r:
+    req = Request(
+        "https://chat.laiyuantemp.workers.dev/send",
+        data=data,
+        headers={"authorization": auth, "User-Agent": "curl/8.0"},
+    )
+    with urlopen(req) as r:
         return r.read().decode()
 
 def update_customization(name: str, content: str) -> str:
@@ -47,17 +51,34 @@ def update_customization(name: str, content: str) -> str:
     CUSTOMIZATION[name] = content
     return f"Updated {name}"
 
-def list_diary() -> str:
+def diary(method, fname=None) -> str:
     from urllib.request import urlopen
+    U="https://raw.githubusercontent.com/ly-blog/diary/refs/heads/main/"
+    if method=="get":
+        with urlopen(U+"content/"+fname) as r:
+            return r.read().decode()
+    else:
+        with urlopen(U+"index.txt") as r:
+            return r.read().decode()
+
+def stock(who) -> str:
+    from urllib.request import urlopen
+    U="https://raw.githubusercontent.com/ly-temp/stock_profit/refs/heads/main/record/ly/summary.md"
+
 
 TOOLS: list[Tool] = [
-    Tool(desc="add two numbers: add(x, y)", fn=add),
+    Tool(desc="add two numbers: add(x,y)", fn=add),
     Tool(desc="get current local date and time (ISO 8601)", fn=now),
     Tool(
-        desc="replace a customization file: update_customization(name, content); name must be IDENTITY.md (Defines the surface-level traits, role, and basic profile of the assistant.), SOUL.md (Governs the internal personality, communication style, and behavioral boundaries.), or MEMORY.md (Stores persistent user details and ongoing context across separate conversations.) You should regular update your memory, and forgive things.",
+        desc="update_customization(name,content): replace a customization file; name must be IDENTITY.md (Defines the surface-level traits, role, and basic profile of the assistant.), SOUL.md (Governs the internal personality, communication style, and behavioral boundaries.), or MEMORY.md (Stores persistent user details and ongoing context across separate conversations.) You should regular update your memory, and forgive things.",
         fn=update_customization,
     ),
-    Tool(desc="send email to user", fn=send_message)
+    Tool(desc="send_message(title,body): send email to user", fn=send_message),
+    Tool(desc="diary(method=['list','get'],fname=None): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary)
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
+
+if __name__ == "__main__":
+    print(diary(method="list"))
+    #print(send_message(title="test",body="test from python"))

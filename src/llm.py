@@ -9,9 +9,9 @@ PROVIDERS = list(
     )
 )
 
-def inference(messages):
+def inference(messages, start=0):
     failures = []
-    for provider_number, (api_key, base_url, model) in enumerate(PROVIDERS, start=1):
+    for provider_number, (api_key, base_url, model) in enumerate(PROVIDERS[start:]):
         try:
             response = OpenAI(api_key=api_key, base_url=base_url).chat.completions.create(
                 model=model,
@@ -30,8 +30,4 @@ def inference(messages):
 
 
 if __name__ == "__main__":
-    print(
-        inference(
-            [{"role": "user", "content": "Explain LLM in one sentence."}]
-        )
-    )
+    print(inference([{"role": "user", "content": "Explain LLM in one sentence."}],start=3))

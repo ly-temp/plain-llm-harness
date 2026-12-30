@@ -16,7 +16,7 @@ CREATE_TABLE = f"CREATE TABLE IF NOT EXISTS {TABLE} (archive_data BYTEA NOT NULL
 
 
 def archive_data():
-    with tempfile.TemporaryDirectory(dir="/tmp") as temporary:
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or "/tmp") as temporary:
         archive = Path(temporary) / "data.tar.xz"
         with tarfile.open(archive, mode="w:xz") as tar:
             tar.add(DATA, arcname="data")
@@ -35,7 +35,7 @@ def upload():
 
 
 def _restore_archive(archive):
-    with tempfile.TemporaryDirectory(dir="/tmp") as temporary:
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or "/tmp") as temporary:
         staging = Path(temporary)
         with tarfile.open(fileobj=io.BytesIO(archive), mode="r:xz") as tar:
             tar.extractall(staging, filter="data")

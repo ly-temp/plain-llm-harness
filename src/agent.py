@@ -94,20 +94,17 @@ class Act(Node):
         call, call_result = result
         name, argument = call
 
-        state["new_message"].append(
-            {
-                "role": "user",
-                "content": f"Tool result: {name}({argument})={call_result}",
-            },is_save=False
-        )
+        state["new_message"].append({"role": "user","content": f"Tool result: {name}({argument})={call_result}",},is_save=False)
         state["steps"] += 1
         return "done" if state["steps"] >= state["max_steps"] else "think"
 
 
-think, act = Think(), Act()
+think, act, done = Think(), Act(), Node()
 think - "act" >> act
 think - "think" >> think
+think - "done" >> done
 act - "think" >> think
+act - "done" >> done
 flow = Flow(start=think)
 
 
@@ -131,4 +128,4 @@ def run_agent(task, max_steps=10, is_save=True):
 
 
 if __name__ == "__main__":
-    print(run_agent("What is 12345 + 22267? and output current time."))
+    run_agent("What is 12345 + 22267? and output current time.")
