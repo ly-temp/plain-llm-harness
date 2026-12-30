@@ -5,11 +5,12 @@ cleanup(){
     python3 src/storage.py upload
 }
 
+python3 src/storage.py download
+
 set -a
 . data/secret.env
 set +a
 
-python3 src/storage.py download
 trap cleanup INT TERM EXIT
 case "$1" in
     schedule)
