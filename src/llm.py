@@ -30,4 +30,4 @@ def inference(messages, start=0):
 
 
 if __name__ == "__main__":
-    print(inference([{"role": "user", "content": "Explain LLM in one sentence."}],start=3))
+    print(inference([{"role": "user", "content": "Explain LLM in one sentence."}],start=4))

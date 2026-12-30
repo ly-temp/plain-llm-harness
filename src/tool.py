@@ -21,7 +21,7 @@ class Tool:
         self.name = self.fn.__name__
 
 
-def add(x: int, y: int) -> str:
+def add(x:int, y:int) -> str:
     return str(x + y)
 
 def now() -> str:
@@ -29,7 +29,7 @@ def now() -> str:
 
     return datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")
 
-def send_message(title="", body="") -> str:
+def send_message(title:str="", body:str="") -> str:
     import os
     from urllib.parse import urlencode
     from urllib.request import Request, urlopen
@@ -44,14 +44,14 @@ def send_message(title="", body="") -> str:
     with urlopen(req) as r:
         return r.read().decode()
 
-def update_customization(name: str, content: str) -> str:
+def update_customization(name:str, content:str) -> str:
     if name not in CUSTOMIZATION_FILES:
         raise ValueError(f"Unknown customization file: {name}")
     CUSTOMIZATION_FILES[name].write_text(content)
     CUSTOMIZATION[name] = content
     return f"Updated {name}"
 
-def diary(method, fname=None) -> str:
+def diary(method:str, fname:str=None) -> str:
     from urllib.request import urlopen
     U="https://raw.githubusercontent.com/ly-blog/diary/refs/heads/main/"
     if method=="get":
@@ -63,21 +63,27 @@ def diary(method, fname=None) -> str:
         with urlopen(U+"index.txt") as r:
             return r.read().decode()
 
-def stock(who) -> str:
+def stock(who:str) -> str:
     from urllib.request import urlopen
-    U="https://raw.githubusercontent.com/ly-temp/stock_profit/refs/heads/main/record/ly/summary.md"
+
+    MAP={'laiyuan':'ly','father':'fa','mother':'mm'}
+    who=MAP[who]
+
+    with urlopen(f"https://raw.githubusercontent.com/ly-temp/stock_profit/refs/heads/main/record/{who}/summary.md") as r:
+        return r.read().decode()
 
 
 TOOLS: list[Tool] = [
-    Tool(desc="add two numbers: add(x,y)", fn=add),
-    Tool(desc="get current local date and time (ISO 8601)", fn=now),
-    Tool(desc="update_customization(name=['IDENTITY.md','MEMORY.md','SOUL.md'],content): replace a customization file; name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
-    Tool(desc="send_message(title,body): send email to user", fn=send_message),
-    Tool(desc="diary(method=['list','get'],fname): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary)
+    Tool(desc="add(x:int,y:int): add two numbers", fn=add),
+    Tool(desc="now(): get current local date and time (ISO 8601)", fn=now),
+    Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str): replace a customization file; name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
+    Tool(desc="send_message(title:str,body:str): send email to user", fn=send_message),
+    Tool(desc="diary(method:str=['list','get'],fname:str): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary),
+    Tool(desc="stock(who:str=['laiyuan','father','mother']): get stock profit", fn=stock),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(diary(method="list"))
+    print(stock(who="laiyuan"))
     #print(send_message(title="test",body="test from python"))
