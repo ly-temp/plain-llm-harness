@@ -5,6 +5,7 @@ cleanup(){
     python3 src/storage.py upload
 }
 
+[ "$RUN_ENVIROMENT" = cloud ]&&pip install -r requirements.txt --break-system-packages
 python3 src/storage.py download
 
 set -a
@@ -13,11 +14,6 @@ set +a
 
 trap cleanup INT TERM EXIT
 case "$1" in
-    schedule)
-        [ "$RUN_ENVIROMENT" = cloud ]&&pip install -r requirements.txt --break-system-packages
-        python3 src/main.py schedule
-        ;;
-    *)
-        python3 src/main.py chat
-        ;;
+    schedule) python3 src/main.py schedule;;
+    *) python3 src/main.py chat;;
 esac
