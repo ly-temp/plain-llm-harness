@@ -18,7 +18,7 @@ jobs:
             docker run --rm \
               -e RUN_ENVIROMENT \
               -e DB_PW_URI \
-              repo-runner:local sh sh/start.sh schedule
+              repo-runner:local
 
 workflows:
   main:
