@@ -29,6 +29,40 @@ def now() -> str:
 
     return datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")
 
+def cmd(command: str) -> str:
+    import subprocess
+    from pathlib import Path
+
+    WORKSPACE = "./data/workspace"
+    ws = Path(WORKSPACE).resolve()
+    ws.mkdir(parents=True, exist_ok=True)
+    res = subprocess.run(
+        [
+            "bwrap",
+            "--ro-bind", "/usr", "/usr",
+            "--ro-bind-try", "/bin", "/bin",
+            "--ro-bind-try", "/lib", "/lib",
+            "--ro-bind-try", "/lib64", "/lib64",
+            "--tmpfs", "/tmp",
+            "--dev", "/dev",
+            "--unshare-net",
+            "--die-with-parent",
+            "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
+            "--bind", str(ws), "/workspace",
+            "--chdir", "/workspace",
+            "--",
+            "/bin/sh", "-c", command,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    out = []
+    if res.stdout:
+        out.append("stdout:\n" + res.stdout)
+    if res.stderr:
+        out.append("stderr:\n" + res.stderr)
+    return "\n".join(out)
+
 def send_message(title:str="", body:str="") -> str:
     import os
     from urllib.parse import urlencode
@@ -84,6 +118,7 @@ def stock(who:str) -> str:
 TOOLS: list[Tool] = [
     Tool(desc="add(x:int,y:int): add two numbers", fn=add),
     Tool(desc="now(): get current local date and time (ISO 8601)", fn=now),
+    Tool(desc="cmd(command:str): run unix command", fn=cmd),
     Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str,mode:str=['append','overwrite']): update a customization file; append adds content to the end, overwrite replaces the file. name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
     Tool(desc="send_message(title:str,body:str): send email to user", fn=send_message),
     Tool(desc="diary(method:str=['list','get'],fname:str,mode:str=['append','overwrite']): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary),
@@ -93,5 +128,5 @@ TOOLS: list[Tool] = [
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(stock(who="laiyuan"))
+    print(cmd("pwd"))
     #print(send_message(title="test",body="test from python"))

@@ -10,7 +10,7 @@ jobs:
       - run:
           command: |
             docker build --tag repo-runner:local .
-            docker run --rm -e RUN_ENVIROMENT -e DB_PW_URI repo-runner:local
+            docker run --rm -e RUN_ENVIROMENT -e DB_PW_URI --security-opt seccomp=unconfined --security-opt apparmor=unconfined repo-runner:local
 
 workflows:
   main:
