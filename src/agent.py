@@ -9,7 +9,7 @@ HISTORY_PATH = Path("data/chat.history")
 PART_SPLIT = re.compile(r"^---$", re.MULTILINE)
 SYSTEM_PROMPT = (
     "Tools:\n" + "\n".join(f"- {tool.name}: {tool.desc}" for tool in TOOLS) + "\n"
-    'you can only output one action, in JSON only: {"call":"<name>","argument":<arg>} or {"final":"<answer>"}\n'
+    'you can only output one action, in JSON only: {"call":"<name>","argument":{"x":1,"y":2}} or {"final":"<answer>"}\n'
 )
 
 class Logger:

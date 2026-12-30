@@ -17,6 +17,7 @@ def inference(messages, start=0):
                 model=model,
                 messages=messages,
                 stream=False,
+                timeout=1800
             )
             content = response.choices[0].message.content
             if not isinstance(content, str) or not content.strip():
