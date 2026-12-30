@@ -5,12 +5,19 @@ cleanup(){
     python3 src/storage.py upload
 }
 
+load_env() {
+    [ -f data/secret.env ]||return 1
+    set -a
+    . data/secret.env
+    set +a
+}
+
+load_env
+
 [ "$RUN_ENVIROMENT" = cloud ]&&pip install -r requirements.txt --break-system-packages
 python3 src/storage.py download
 
-set -a
-. data/secret.env
-set +a
+load_env
 
 trap cleanup INT TERM EXIT
 
