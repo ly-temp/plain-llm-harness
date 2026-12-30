@@ -29,40 +29,6 @@ def now() -> str:
 
     return datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")
 
-def cmd(command: str) -> str:
-    import subprocess
-    from pathlib import Path
-
-    WORKSPACE = "./data/workspace"
-    ws = Path(WORKSPACE).resolve()
-    ws.mkdir(parents=True, exist_ok=True)
-    res = subprocess.run(
-        [
-            "bwrap",
-            "--ro-bind", "/usr", "/usr",
-            "--ro-bind-try", "/bin", "/bin",
-            "--ro-bind-try", "/lib", "/lib",
-            "--ro-bind-try", "/lib64", "/lib64",
-            "--tmpfs", "/tmp",
-            "--dev", "/dev",
-            "--unshare-net",
-            "--die-with-parent",
-            "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
-            "--bind", str(ws), "/workspace",
-            "--chdir", "/workspace",
-            "--",
-            "/bin/sh", "-c", command,
-        ],
-        capture_output=True,
-        text=True,
-    )
-    out = []
-    if res.stdout:
-        out.append("stdout:\n" + res.stdout)
-    if res.stderr:
-        out.append("stderr:\n" + res.stderr)
-    return "\n".join(out)
-
 def send_message(title:str="", body:str="") -> str:
     import os
     from urllib.parse import urlencode
@@ -114,6 +80,27 @@ def stock(who:str) -> str:
     with urlopen(f"https://raw.githubusercontent.com/ly-temp/stock_profit/refs/heads/main/record/{who}/summary.md") as r:
         return r.read().decode()
 
+def gps(who:str) -> str:
+    import os
+    from urllib.request import urlopen
+
+    auth = os.environ["TOOL_gps_API_KEY"]
+
+    MAP={'laiyuan':'laiyuan-samsung','father':'father-iphone','mother':'mother-nokia'}
+    who=MAP[who]
+
+    with urlopen(f"https://laiyuan-gps-http.vercel.app/get?pw={auth}&dev={who}&geo=1") as r:
+        return r.read().decode()
+
+def calendar() -> str:
+    import os
+    from urllib.request import urlopen
+
+    auth = os.environ["TOOL_calendar_API_KEY"]
+
+    with urlopen(f"https://laiyuan-calendar-liard.vercel.app/output?pw={auth}") as r:
+        return r.read().decode()
+
 
 TOOLS: list[Tool] = [
     Tool(desc="add(x:int,y:int): add two numbers", fn=add),
@@ -122,9 +109,11 @@ TOOLS: list[Tool] = [
     Tool(desc="send_message(title:str,body:str): send email to user", fn=send_message),
     Tool(desc="diary(method:str=['list','get'],fname:str,mode:str=['append','overwrite']): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary),
     Tool(desc="stock(who:str=['laiyuan','father','mother']): get stock profit", fn=stock),
+    Tool(desc="gps(who:str=['laiyuan','father','mother']): get gps location", fn=gps),
+    Tool(desc="calendar(): get laiyuan's calendar", fn=calendar),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(send_message(title="test",body="test from python"))
+    print(calendar())
