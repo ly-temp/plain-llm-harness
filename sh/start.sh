@@ -21,8 +21,6 @@ load_env
 
 trap cleanup INT TERM EXIT
 
-echo "bash debug: $1"
-
 case "$1" in
     schedule) python3 src/main.py schedule;;
     *) python3 src/main.py chat;;
