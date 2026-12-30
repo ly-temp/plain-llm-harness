@@ -6,3 +6,5 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY . /app
+
+CMD ["sh", "sh/start.sh"]

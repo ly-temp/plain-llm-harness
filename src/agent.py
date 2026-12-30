@@ -63,13 +63,14 @@ class Think(Node):
 
     def post(self, state, _prep_res, reply):
         message = {"role": "assistant", "content": reply}
-        state["new_message"].append(message)
         payload = loads(reply)
         if "final" in payload:
             state["answer"] = str(payload["final"])
+            state["new_message"].append(message)
             return "done"
         if "call" in payload:
             state["call"] = (payload["call"], payload.get("argument"))
+            state["new_message"].append(message,is_save=False)
             return "act"
         state["answer"] = str(reply)
         return "done"
