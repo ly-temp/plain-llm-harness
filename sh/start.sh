@@ -25,6 +25,3 @@ case "$1" in
     schedule) python3 src/main.py schedule;;
     *) python3 src/main.py chat;;
 esac
-
-
-python3 src/tool.py
