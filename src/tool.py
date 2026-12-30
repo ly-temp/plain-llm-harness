@@ -44,11 +44,19 @@ def send_message(title:str="", body:str="") -> str:
     with urlopen(req) as r:
         return r.read().decode()
 
-def update_customization(name:str, content:str) -> str:
+def update_customization(name:str, content:str, mode:str) -> str:
     if name not in CUSTOMIZATION_FILES:
         raise ValueError(f"Unknown customization file: {name}")
-    CUSTOMIZATION_FILES[name].write_text(content)
-    CUSTOMIZATION[name] = content
+
+    if mode == "append":
+        updated_content = CUSTOMIZATION[name] + content
+    elif mode == "overwrite":
+        updated_content = content
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+
+    CUSTOMIZATION_FILES[name].write_text(updated_content)
+    CUSTOMIZATION[name] = updated_content
     return f"Updated {name}"
 
 def diary(method:str, fname:str=None) -> str:
@@ -76,9 +84,9 @@ def stock(who:str) -> str:
 TOOLS: list[Tool] = [
     Tool(desc="add(x:int,y:int): add two numbers", fn=add),
     Tool(desc="now(): get current local date and time (ISO 8601)", fn=now),
-    Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str): replace a customization file; name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
+    Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str,mode:str=['append','overwrite']): update a customization file; append adds content to the end, overwrite replaces the file. name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
     Tool(desc="send_message(title:str,body:str): send email to user", fn=send_message),
-    Tool(desc="diary(method:str=['list','get'],fname:str): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary),
+    Tool(desc="diary(method:str=['list','get'],mode=['append','overwrite'],fname:str): list laiyuan's diary, or get specific diary with file name from list. Should list before get", fn=diary),
     Tool(desc="stock(who:str=['laiyuan','father','mother']): get stock profit", fn=stock),
 ]
 
