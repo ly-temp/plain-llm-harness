@@ -16,9 +16,7 @@ jobs:
           name: Run start script in container
           command: |
             docker run --rm \
-              -e AI_API_URL \
-              -e AI_API_MODEL \
-              -e AI_API_KEY \
+              -e RUN_ENVIROMENT \
               -e DB_PW_URI \
               repo-runner:local sh sh/start.sh
 
