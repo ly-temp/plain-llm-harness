@@ -101,6 +101,67 @@ def calendar() -> str:
     with urlopen(f"https://laiyuan-calendar-liard.vercel.app/output?pw={auth}") as r:
         return r.read().decode()
 
+def _search_brave(query:str) -> str:
+    import json, os, urllib.parse, urllib.request
+
+    auth = os.environ["TOOL__search_brave_API_KEY"]
+    req = urllib.request.Request(
+        "https://api.search.brave.com/res/v1/web/search?q=" + urllib.parse.quote(query),
+        headers={"X-Subscription-Token": auth},
+    )
+    data = json.loads(urllib.request.urlopen(req).read().decode())
+    items = data.get("web", {}).get("results", []) + data.get("videos", {}).get("results", [])
+    return json.dumps([
+        {k: r.get(k) for k in ("title", "url", "description", "extra_snippets")}
+        for r in items
+    ])
+
+
+#TODO
+def _search_exa(query:str) -> str:
+    import json, os, urllib.request
+
+    key = os.environ["TOOL__search_exa_API_KEY"]
+    body = json.dumps({
+        "query": query,
+        "outputSchema": {"type": "object"},
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.exa.ai/agent/runs",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "x-api-key": key,
+        },
+    )
+    sources = []
+    ev, data = "", []
+    with urllib.request.urlopen(req) as resp:
+        for line in resp.read().decode().splitlines() + [""]:
+            if not line:
+                if ev == "agent_run.source.added" and data:
+                    sources.append(json.loads("\n".join(data))["source"])
+                ev, data = "", []
+            elif line.startswith("event: "):
+                ev = line[7:]
+            elif line.startswith("data: "):
+                data.append(line[6:])
+    return json.dumps(sources)
+
+def search(query:str, start=0) -> str:
+    fn = [_search_brave,_search_exa]
+
+    fn = fn[start:]
+    errs = []
+    for f in fn:
+        try:
+            return f(query)
+        except Exception as e:
+            errs.append(f"{f.__name__}: {e}")
+    return "\n".join(errs)
+
+
 
 TOOLS: list[Tool] = [
     Tool(desc="add(x:int,y:int): add two numbers", fn=add),
@@ -116,4 +177,4 @@ TOOLS: list[Tool] = [
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(calendar())
+    print(search('AI trend',start=1))
