@@ -2,3 +2,4 @@ openai
 pocketflow
 json-repair
 psycopg[binary]
+curl-cffi

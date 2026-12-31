@@ -116,8 +116,6 @@ def _search_brave(query:str) -> str:
         for r in items
     ])
 
-
-#TODO
 def _search_exa(query:str) -> str:
     import json, os, urllib.request
 
@@ -149,8 +147,84 @@ def _search_exa(query:str) -> str:
                 data.append(line[6:])
     return json.dumps(sources)
 
+def _search_tavily(query:str) -> str:
+    import json, os, urllib.request
+
+    key = os.environ["TOOL__search_tavily_API_KEY"]
+    body = json.dumps({
+        "query": query,
+        "search_depth": "advanced",
+        "include_favicon": True,
+        "include_usage": True,
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.tavily.com/search",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {key}",
+        },
+    )
+    with urllib.request.urlopen(req) as resp:
+        data = json.loads(resp.read().decode())
+    return json.dumps([
+        {k: r.get(k) for k in ("url", "title", "content")}
+        for r in data.get("results", [])
+    ])
+
+def _search_tinyfish(query:str) -> str:
+    import json, os, urllib.parse, urllib.request
+
+    key = os.environ["TOOL__search_tinyfish_API_KEY"]
+    params = urllib.parse.urlencode({
+        "query": query,
+        "location": "US",
+        "language": "en",
+    })
+    req = urllib.request.Request(
+        f"https://api.search.tinyfish.ai?{params}",
+        headers={
+            "X-API-Key": key,
+            "X-TF-Request-Origin": "api",
+            "X-TF-API-Source": "onboarding",
+            "X-TF-API-Example": "curl-search",
+            "X-TF-Connect-Source": "setup_page",
+            "X-TF-Connect-Client": "curl",
+            "X-TF-Connect-Attempt-Id": "ee835260-0e57-4c80-8e88-7c4ea677b079",
+        },
+    )
+    with urllib.request.urlopen(req) as resp:
+        data = json.loads(resp.read().decode())
+    return json.dumps([
+        {k: r.get(k) for k in ("snippet", "title", "url")}
+        for r in data.get("results", [])
+    ])
+
+def _search_firecrawl(query:str) -> str:
+    import json, os, urllib.request
+
+    key = os.environ["TOOL__search_firecrawl_API_KEY"]
+    body = json.dumps({
+        "query": query,
+        "limit": 5,
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.firecrawl.dev/v2/search",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req) as resp:
+        data = json.loads(resp.read().decode())
+    return json.dumps([
+        {k: r.get(k) for k in ("url", "title", "description")}
+        for r in data.get("data", {}).get("web", [])
+    ])
+
 def search(query:str, start=0) -> str:
-    fn = [_search_brave,_search_exa]
+    fn = [_search_brave,_search_exa,_search_tavily,_search_tinyfish,_search_firecrawl]
 
     fn = fn[start:]
     errs = []
@@ -172,9 +246,10 @@ TOOLS: list[Tool] = [
     Tool(desc="stock(who:str=['laiyuan','father','mother']): get stock profit", fn=stock),
     Tool(desc="gps(who:str=['laiyuan','father','mother']): get gps location", fn=gps),
     Tool(desc="calendar(): get laiyuan's calendar", fn=calendar),
+    Tool(desc="search(query:str): use search engine", fn=search),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(search('AI trend',start=1))
+    print(search('AI trend',start=4))
