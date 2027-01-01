@@ -6,7 +6,7 @@ from llm import inference
 from tool import CUSTOMIZATION, TOOLS, TOOL_MAP
 
 HISTORY_PATH = Path("data/chat.history")
-PART_SPLIT = re.compile(r"^---$", re.MULTILINE)
+PART_SPLIT = re.compile(r"^------$", re.MULTILINE)
 SYSTEM_PROMPT = (
     "Tools:\n" + "\n".join(f"- {tool.name}: {tool.desc}" for tool in TOOLS) + "\n"
     'you can only output one action, in JSON only: {"call":"<name>","argument":{"x":1,"y":2}} or {"final":"<answer>"}\n'
@@ -48,7 +48,7 @@ def customization_prompt() -> str:
     )
 
 def save_messages(message: list[dict]) -> None:
-    content = "\n---\n".join(f"{msg['role']}: {msg['content']}" for msg in message)
+    content = "\n------\n".join(f"{msg['role']}: {msg['content']}" for msg in message)
     HISTORY_PATH.write_text(content + "\n")
 
 

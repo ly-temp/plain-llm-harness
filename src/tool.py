@@ -178,6 +178,19 @@ def fetch(url: str) -> str:
 
 from tool_search import search
 
+def news_local() -> str:
+    import urllib.request
+
+    with urllib.request.urlopen("https://rthk9.rthk.hk/rthk/news/rss/c_expressnews_clocal.xml") as resp:
+        return resp.read().decode()
+
+def weather() -> str:
+    import urllib.request
+
+    with urllib.request.urlopen("https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=fnd&lang=en") as resp:
+        return resp.read().decode()
+
+
 TOOLS: list[Tool] = [
     Tool(desc="now(): get current local date and time (ISO 8601)", fn=now),
     Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str,mode:str=['append','overwrite']): update a customization file; append adds content to the end, overwrite replaces the file. name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
@@ -189,11 +202,12 @@ TOOLS: list[Tool] = [
     Tool(desc="trend_music(): get trending music", fn=trend_music),
     Tool(desc="fetch(url:str): fetch a webpage", fn=fetch),
     Tool(desc="search(query:str): use search engine", fn=search),
+    Tool(desc="news_local(): get local news", fn=news_local),
+    Tool(desc="weather(): get weather forecast", fn=weather),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
     #print(calendar())
-    #print(search('AI latest model',start=4))
-    print(trend_music("https://api.myip.com"))
+    print(search('AI latest model',start=4))
