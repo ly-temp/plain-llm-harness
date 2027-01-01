@@ -12,7 +12,7 @@ def chat() -> None:
 
 def schedule() -> None:
     from datetime import datetime, timedelta, timezone
-    run_agent(f"You are now scheduled to run hourly. Now is {datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")}. You should read chat history or memory to see if there are anything you want to do. And update memory after things done. Besides, you can try to send message to user via tool, if necessary. You can act freely, just like real human. The output message is not visible to user in schedule mode, unless you call send_message().", is_save=False)
+    run_agent(f"You are triggered, you have been scheduled to run hourly. Now is {datetime.now(timezone(timedelta(hours=+8))).isoformat(timespec="seconds")}. You should read chat history or memory to see if there are anything you want to do. And update memory after things done. Besides, you can try to send message to user via tool, if necessary. You can act freely, just like real human. The output message is not visible to user in schedule mode, unless you call send_message().", is_save=False)
 
 
 def main() -> None:
