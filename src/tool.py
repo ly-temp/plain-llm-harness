@@ -20,10 +20,6 @@ class Tool:
     def __post_init__(self) -> None:
         self.name = self.fn.__name__
 
-
-def add(x:int, y:int) -> str:
-    return str(x + y)
-
 def now() -> str:
     from datetime import datetime, timedelta, timezone
 
@@ -93,152 +89,32 @@ def gps(who:str) -> str:
         return r.read().decode()
 
 def calendar() -> str:
-    import os
-    from urllib.request import urlopen
+    import json, os
+    from datetime import datetime
+    from urllib.request import Request, urlopen
 
     auth = os.environ["TOOL_calendar_API_KEY"]
-
-    with urlopen(f"https://laiyuan-calendar-liard.vercel.app/output?pw={auth}") as r:
-        return r.read().decode()
-
-def _search_brave(query:str) -> str:
-    import json, os, urllib.parse, urllib.request
-
-    auth = os.environ["TOOL__search_brave_API_KEY"]
-    req = urllib.request.Request(
-        "https://api.search.brave.com/res/v1/web/search?q=" + urllib.parse.quote(query),
-        headers={"X-Subscription-Token": auth},
+    now = datetime.now().strftime("%Y%m%dT%H%M%S")
+    req = Request(
+        f"https://laiyuan-calendar-liard.vercel.app/getByDateTime?pw={auth}",
+        data=f'{{"timeStart":"{now}"}}'.encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
-    data = json.loads(urllib.request.urlopen(req).read().decode())
-    items = data.get("web", {}).get("results", []) + data.get("videos", {}).get("results", [])
-    return json.dumps([
-        {k: r.get(k) for k in ("title", "url", "description", "extra_snippets")}
-        for r in items
-    ])
 
-def _search_exa(query:str) -> str:
-    import json, os, urllib.request
+    with urlopen(req) as r:
+        return json.loads(r.read().decode())
 
-    key = os.environ["TOOL__search_exa_API_KEY"]
-    body = json.dumps({
-        "query": query,
-        "outputSchema": {"type": "object"},
-    }).encode()
-    req = urllib.request.Request(
-        "https://api.exa.ai/agent/runs",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "text/event-stream",
-            "x-api-key": key,
-        },
-    )
-    sources = []
-    ev, data = "", []
-    with urllib.request.urlopen(req) as resp:
-        for line in resp.read().decode().splitlines() + [""]:
-            if not line:
-                if ev == "agent_run.source.added" and data:
-                    sources.append(json.loads("\n".join(data))["source"])
-                ev, data = "", []
-            elif line.startswith("event: "):
-                ev = line[7:]
-            elif line.startswith("data: "):
-                data.append(line[6:])
-    return json.dumps(sources)
+def fetch(url: str) -> str:
+    import time, curl_cffi
 
-def _search_tavily(query:str) -> str:
-    import json, os, urllib.request
+    time.sleep(1)
+    r = curl_cffi.get(url, impersonate="chrome")
+    return r.text
 
-    key = os.environ["TOOL__search_tavily_API_KEY"]
-    body = json.dumps({
-        "query": query,
-        "search_depth": "advanced",
-        "include_favicon": True,
-        "include_usage": True,
-    }).encode()
-    req = urllib.request.Request(
-        "https://api.tavily.com/search",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {key}",
-        },
-    )
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode())
-    return json.dumps([
-        {k: r.get(k) for k in ("url", "title", "content")}
-        for r in data.get("results", [])
-    ])
-
-def _search_tinyfish(query:str) -> str:
-    import json, os, urllib.parse, urllib.request
-
-    key = os.environ["TOOL__search_tinyfish_API_KEY"]
-    params = urllib.parse.urlencode({
-        "query": query,
-        "location": "US",
-        "language": "en",
-    })
-    req = urllib.request.Request(
-        f"https://api.search.tinyfish.ai?{params}",
-        headers={
-            "X-API-Key": key,
-            "X-TF-Request-Origin": "api",
-            "X-TF-API-Source": "onboarding",
-            "X-TF-API-Example": "curl-search",
-            "X-TF-Connect-Source": "setup_page",
-            "X-TF-Connect-Client": "curl",
-            "X-TF-Connect-Attempt-Id": "ee835260-0e57-4c80-8e88-7c4ea677b079",
-        },
-    )
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode())
-    return json.dumps([
-        {k: r.get(k) for k in ("snippet", "title", "url")}
-        for r in data.get("results", [])
-    ])
-
-def _search_firecrawl(query:str) -> str:
-    import json, os, urllib.request
-
-    key = os.environ["TOOL__search_firecrawl_API_KEY"]
-    body = json.dumps({
-        "query": query,
-        "limit": 5,
-    }).encode()
-    req = urllib.request.Request(
-        "https://api.firecrawl.dev/v2/search",
-        data=body,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-    )
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode())
-    return json.dumps([
-        {k: r.get(k) for k in ("url", "title", "description")}
-        for r in data.get("data", {}).get("web", [])
-    ])
-
-def search(query:str, start=0) -> str:
-    fn = [_search_brave,_search_exa,_search_tavily,_search_tinyfish,_search_firecrawl]
-
-    fn = fn[start:]
-    errs = []
-    for f in fn:
-        try:
-            return f(query)
-        except Exception as e:
-            errs.append(f"{f.__name__}: {e}")
-    return "\n".join(errs)
-
-
+from tool_search import search
 
 TOOLS: list[Tool] = [
-    Tool(desc="add(x:int,y:int): add two numbers", fn=add),
     Tool(desc="now(): get current local date and time (ISO 8601)", fn=now),
     Tool(desc="update_customization(name:str=['IDENTITY.md','MEMORY.md','SOUL.md'],content:str,mode:str=['append','overwrite']): update a customization file; append adds content to the end, overwrite replaces the file. name must be IDENTITY.md (who you are: name, role, purpose, and fixed profile facts), SOUL.md (how you act: tone, communication style, priorities, and boundaries), or MEMORY.md (what you remember: user preferences, facts, and ongoing context across chats). Keep MEMORY.md up to date and prune outdated details.",  fn=update_customization),
     Tool(desc="send_message(title:str,body:str): send email to user", fn=send_message),
@@ -247,9 +123,12 @@ TOOLS: list[Tool] = [
     Tool(desc="gps(who:str=['laiyuan','father','mother']): get gps location", fn=gps),
     Tool(desc="calendar(): get laiyuan's calendar", fn=calendar),
     Tool(desc="search(query:str): use search engine", fn=search),
+    Tool(desc="fetch(url:str): fetch a webpage", fn=fetch),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
-    print(search('AI trend',start=4))
+    #print(calendar())
+    print(search('AI latest model',start=4))
+    #print(fetch("https://api.myip.com"))

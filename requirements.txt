@@ -1,5 +1,8 @@
 openai
 pocketflow
 json-repair
-psycopg[binary]
+psycopg
+
+#tool.py
 curl-cffi
+html2text
