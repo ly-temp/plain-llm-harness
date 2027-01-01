@@ -105,6 +105,70 @@ def calendar() -> str:
     with urlopen(req) as r:
         return json.loads(r.read().decode())
 
+def trend_music(
+    playlist_id: str = "4kJnc6VMs3de5BmCAX", territory: str = "HK"
+) -> list[str]:
+    import json, os, urllib.parse, urllib.request
+
+    client_id, client_secret = os.environ["TOOL_trend_musics_API_KEY"].split(":", 1)
+
+    auth_body = urllib.parse.urlencode(
+        {
+            "grant_type": "client_credentials",
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+    ).encode()
+    auth_req = urllib.request.Request(
+        "https://account.kkbox.com/oauth2/token",
+        data=auth_body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    with urllib.request.urlopen(auth_req) as resp:
+        token = json.loads(resp.read())["access_token"]
+
+    query = urllib.parse.urlencode({"territory": territory, "limit": "50"})
+    url = f"https://api.kkbox.com/v1.1/shared-playlists/{playlist_id}/tracks?{query}"
+    tracks_req = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {token}"}
+    )
+    with urllib.request.urlopen(tracks_req) as resp:
+        data = json.loads(resp.read())["data"]
+
+    return [f'{t["name"]} - {t["album"]["artist"]["name"]}' for t in data]
+
+def trend_music(
+    playlist_id:str="4kJnc6VMs3de5BmCAX", territory:str="HK"
+) -> str:
+    import json, os, urllib.parse, urllib.request
+
+    client_id, client_secret = os.environ["TOOL_trend_musics_API_KEY"].split(":", 1)
+
+    auth_body = urllib.parse.urlencode(
+        {
+            "grant_type": "client_credentials",
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+    ).encode()
+    auth_req = urllib.request.Request(
+        "https://account.kkbox.com/oauth2/token",
+        data=auth_body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    with urllib.request.urlopen(auth_req) as resp:
+        token = json.loads(resp.read())["access_token"]
+
+    query = urllib.parse.urlencode({"territory": territory, "limit": "50"})
+    url = f"https://api.kkbox.com/v1.1/shared-playlists/{playlist_id}/tracks?{query}"
+    tracks_req = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {token}"}
+    )
+    with urllib.request.urlopen(tracks_req) as resp:
+        data = json.loads(resp.read())["data"]
+
+    return "\n".join(f'{t["name"]} - {t["album"]["artist"]["name"]}' for t in data)
+
 def fetch(url: str) -> str:
     import time, curl_cffi
 
@@ -122,13 +186,14 @@ TOOLS: list[Tool] = [
     Tool(desc="stock(who:str=['laiyuan','father','mother']): get stock profit", fn=stock),
     Tool(desc="gps(who:str=['laiyuan','father','mother']): get gps location", fn=gps),
     Tool(desc="calendar(): get laiyuan's calendar", fn=calendar),
-    Tool(desc="search(query:str): use search engine", fn=search),
+    Tool(desc="trend_music(): get trending music", fn=trend_music),
     Tool(desc="fetch(url:str): fetch a webpage", fn=fetch),
+    Tool(desc="search(query:str): use search engine", fn=search),
 ]
 
 TOOL_MAP: dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 
 if __name__ == "__main__":
     #print(calendar())
-    print(search('AI latest model',start=4))
-    #print(fetch("https://api.myip.com"))
+    #print(search('AI latest model',start=4))
+    print(trend_music("https://api.myip.com"))
