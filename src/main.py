@@ -3,7 +3,7 @@ from agent import load_messages, run_agent
 
 def chat() -> None:
     for msg in load_messages()[-5:]:
-        print(f"{msg['role']}: {msg['content']}",'\n')
+        print(f"{msg['role']}: {msg['content']}", "\n")
     while True:
         line = input("> ").strip()
         if not line:
