@@ -5,13 +5,13 @@ class searchResult:
             if not keys.issubset(r):
                 raise KeyError(f"missing keys: {keys - r.keys()}")
         self.results = results
-
     def __iter__(self):
         return iter(self.results)
-
     def __str__(self) -> str:
         import json
         return json.dumps(self.results)
+    def __getitem__(self, index):
+        return self.results[index]
 
 def _search_brave(query: str) -> searchResult:
     import json, os, urllib.parse, urllib.request
@@ -159,7 +159,7 @@ def search(query:str, start:int=0) -> str:
 
     results = _search(query, start=start)
     blocks = []
-    for r in results:
+    for r in results[:6]:
         try:
             fetched = html2text.html2text(fetch(r["url"]))
         except Exception as e:

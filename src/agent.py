@@ -23,7 +23,6 @@ class Logger:
     def __str__(self) -> str:
         return "\n".join(str(msg) for msg in self.export())
 
-
 def load_messages() -> list[dict]:
     messages = []
     content = HISTORY_PATH.read_text()
@@ -54,7 +53,7 @@ def save_messages(message: list[dict]) -> None:
 
 class Think(Node):
     def prep(self, state):
-        return state["history_message"][-10:] + \
+        return state["history_message"][-20:] + \
             [{"role": "system", "content": customization_prompt()+SYSTEM_PROMPT}] + \
             state["new_message"].export(save_only=False)
 
